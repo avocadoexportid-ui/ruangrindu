@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruang Rindu Coffee - POS & Customer App</title>
+    
+    <!-- Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons: Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS (CDN for standalone usage) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#4A5D23', // Hijau Tua Ruang Rindu
+                        secondary: '#F8F9FA', // Background Abu-abu muda
+                        border: '#E5E7EB',
+                        accent: '#EAB308' // Kuning kecil untuk highlight
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F8F9FA;
+            color: #1F2937;
+            overflow-x: hidden;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D1D5DB;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9CA3AF;
+        }
+
+        /* Mobile App Container Simulation */
+        .mobile-frame {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            position: relative;
+            overflow-y: auto;
+            border-left: 1px solid #E5E7EB;
+            border-right: 1px solid #E5E7EB;
+        }
+
+        /* Animation classes */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        .slide-up { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        /* Hide elements logically */
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="antialiased h-screen flex flex-col">
+
+    <!-- GLOBAL NAVIGATION / ROLE SWITCHER (For Demo Purpose) -->
+    <nav class="bg-white border-b border-border h-14 flex items-center justify-between px-4 fixed w-full top-0 z-50 shadow-sm">
+        <div class="flex items-center gap-2">
+            <i data-lucide="coffee" class="text-primary w-5 h-5"></i>
+            <span class="font-bold text-primary text-lg">Ruang Rindu</span>
+        </div>
+        <div class="flex bg-gray-100 rounded-lg p-1">
+            <button onclick="switchMode('customer')" id="btn-mode-customer" class="px-3 py-1 text-xs font-medium rounded-md bg-white shadow-sm text-primary transition-all">Customer App</button>
+            <button onclick="switchMode('kasir')" id="btn-mode-kasir" class="px-3 py-1 text-xs font-medium rounded-md text-gray-500 hover:text-gray-900 transition-all">Kasir POS</button>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-1 pt-14 h-full overflow-hidden">
+        
+        <!-- ================= CUSTOMER APP (MOBILE VIEW) ================= -->
+        <div id="app-customer" class="h-full overflow-y-auto pb-20">
+            <div class="mobile-frame p-4">
+                
+                <!-- Header Customer -->
+                <div class="flex justify-between items-center mt-2 mb-6">
+                    <div>
+                        <p class="text-sm text-gray-500">Selamat datang,</p>
+                        <h2 class="text-xl font-bold text-gray-800" id="customer-name">Tamu</h2>
+                    </div>
+                    <div class="relative">
+                        <img src="https://picsum.photos/seed/user1/40/40" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" alt="Profile">
+                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border border-white"></div>
+                    </div>
+                </div>
+
+                <!-- Promo Banner -->
+                <div class="w-full h-40 bg-primary rounded-2xl p-5 text-white mb-8 relative overflow-hidden flex flex-col justify-center shadow-lg">
+                    <div class="relative z-10">
+                        <span class="bg-yellow-400 text-primary text-xs font-bold px-2 py-1 rounded mb-2 inline-block">PROMO</span>
+                        <h3 class="text-2xl font-bold mb-1">Diskon 20%</h3>
+                        <p class="text-sm opacity-90">Untuk menu Kopi Susu Gula Aren khusus hari ini.</p>
+                    </div>
+                    <i data-lucide="coffee" class="absolute -right-4 -bottom-4 w-32 h-32 text-white opacity-20 rotate-12"></i>
+                </div>
+
+                <!-- Search & Filter -->
+                <div class="relative mb-6">
+                    <i data-lucide="search" class="absolute left-3 top-3 w-5 h-5 text-gray-400"></i>
+                    <input type="text" placeholder="Cari kopi favoritmu..." class="w-full bg-gray-100 py-3 pl-10 pr-4 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all">
+                </div>
+
+                <!-- Categories -->
+                <div class="flex gap-3 overflow-x-auto pb-2 mb-6 scrollbar-hide">
+                    <button class="px-5 py-2 bg-primary text-white rounded-full text-sm font-medium whitespace-nowrap shadow-md">Semua</button>
+                    <button class="px-5 py-2 bg-white border border-border text-gray-600 rounded-full text-sm font-medium whitespace-nowrap hover:bg-gray-50">Kopi</button>
+                    <button class="px-5 py-2 bg-white border border-border text-gray-600 rounded-full text-sm font-medium whitespace-nowrap hover:bg-gray-50">Non-Coffee</button>
+                    <button class="px-5 py-2 bg-white border border-border text-gray-600 rounded-full text-sm font-medium whitespace-nowrap hover:bg-gray-50">Makanan</button>
+                </div>
+
+                <!-- Product Grid -->
+                <h3 class="font-bold text-lg mb-4">Menu Terlaris</h3>
+                <div class="grid grid-cols-2 gap-4" id="customer-product-list">
+                    <!-- Products injected by JS -->
+                </div>
+
+                <!-- Bottom Cart Bar (Mobile) -->
+                <div class="fixed bottom-0 left-0 w-full bg-white border-t border-border p-4 z-40 transform translate-y-0 transition-transform">
+                    <div class="max-w-[480px] mx-auto flex gap-3">
+                        <div class="bg-primary/10 p-3 rounded-xl h-12 w-12 flex items-center justify-center relative">
+                            <i data-lucide="shopping-bag" class="text-primary w-6 h-6"></i>
+                            <span id="mobile-cart-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full font-bold">0</span>
+                        </div>
+                        <button onclick="openCustomerCart()" class="flex-1 bg-primary text-white font-semibold rounded-xl shadow-lg active:scale-95 transition-transform">
+                            Lihat Pesanan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= KASIR POS (DESKTOP VIEW) ================= -->
+        <div id="app-kasir" class="hidden h-full flex">
+            
+            <!-- Left: Menu & Catalog -->
+            <div class="w-2/3 h-full flex flex-col border-r border-border bg-white">
+                <!-- POS Header -->
+                <div class="h-16 border-b border-border flex items-center justify-between px-6 bg-white">
+                    <div class="flex gap-4">
+                        <button class="text-primary font-semibold border-b-2 border-primary pb-4 -mb-4">Menu</button>
+                        <button class="text-gray-400 font-medium hover:text-gray-600 transition-colors">Transaksi</button>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="relative">
+                            <i data-lucide="search" class="absolute left-3 top-2.5 w-4 h-4 text-gray-400"></i>
+                            <input type="text" placeholder="Cari item menu..." class="pl-9 pr-4 py-2 bg-gray-100 rounded-lg text-sm w-64 focus:outline-none focus:ring-2 focus:ring-primary/20">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- POS Content -->
+                <div class="flex-1 overflow-y-auto p-6">
+                    <div class="flex gap-2 mb-6">
+                        <button class="px-4 py-1.5 bg-primary text-white rounded-lg text-sm shadow-sm">Coffee</button>
+                        <button class="px-4 py-1.5 bg-white border border-gray-200 text-gray-600 rounded-lg text-sm hover:bg-gray-50">Non-Coffee</button>
+                        <button class="px-4 py-1.5 bg-white border border-gray-200 text-gray-600 rounded-lg text-sm hover:bg-gray-50">Food</button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-6" id="pos-product-list">
+                        <!-- Products injected by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Cart & Checkout -->
+            <div class="w-1/3 h-full flex flex-col bg-secondary">
+                <div class="p-6 border-b border-border bg-white h-full flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold text-gray-800">Order Baru</h2>
+                        <span class="text-xs font-mono bg-gray-100 px-2 py-1 rounded text-gray-500">ORD-001</span>
+                    </div>
+
+                    <!-- Cart Items Container -->
+                    <div class="flex-1 overflow-y-auto space-y-3 pr-2" id="pos-cart-container">
+                        <!-- Cart items injected here -->
+                        <div class="flex flex-col items-center justify-center h-full text-gray-400 gap-2">
+                            <i data-lucide="shopping-cart" class="w-12 h-12 opacity-20"></i>
+                            <p class="text-sm">Belum ada item dipilih</p>
+                        </div>
+                    </div>
+
+                    <!-- Summary -->
+                    <div class="mt-4 pt-4 border-t border-border space-y-2 text-sm">
+                        <div class="flex justify-between text-gray-600">
+                            <span>Subtotal</span>
+                            <span id="pos-subtotal">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between text-gray-600">
+                            <span>Pajak (10%)</span>
+                            <span id="pos-tax">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between text-xl font-bold text-gray-900 mt-2 pt-2 border-t border-dashed border-gray-300">
+                            <span>Total</span>
+                            <span id="pos-total" class="text-primary">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <button onclick="openPaymentModal()" id="btn-checkout" class="mt-6 w-full bg-primary hover:bg-green-800 text-white py-3 rounded-xl font-bold shadow-lg shadow-green-900/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex justify-center items-center gap-2">
+                        <span>Bayar Sekarang</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- A. Product Detail Modal (Shared) -->
+    <div id="modal-product" class="fixed inset-0 z-[60] bg-black/50 hidden backdrop-blur-sm flex items-center justify-center fade-in">
+        <!-- Mobile Bottom Sheet Style -->
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-6 relative animate-slide-up md:rounded-2xl md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:absolute shadow-2xl">
+            <button onclick="closeModal('modal-product')" class="absolute top-4 right-4 p-2 bg-gray-100 rounded-full hover:bg-gray-200">
+                <i data-lucide="x" class="w-5 h-5 text-gray-600"></i>
+            </button>
+            
+            <img id="modal-img" src="" class="w-full h-48 object-cover rounded-xl mb-4" alt="Product">
+            
+            <div class="flex justify-between items-start mb-2">
+                <h2 id="modal-title" class="text-2xl font-bold text-gray-800"></h2>
+                <span id="modal-price" class="text-xl font-bold text-primary"></span>
+            </div>
+            <p id="modal-desc" class="text-gray-500 text-sm mb-6"></p>
+
+            <!-- Options -->
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Ukuran</label>
+                    <div class="flex gap-2" id="modal-sizes">
+                        <!-- Sizes injected JS -->
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Tambahan</label>
+                    <div class="flex flex-wrap gap-2" id="modal-addons">
+                        <!-- Addons injected JS -->
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="addToCartFromModal()" class="w-full bg-primary text-white py-3 rounded-xl font-bold shadow-lg active:scale-95 transition-transform">
+                Tambahkan - <span id="modal-btn-price">Rp 0</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- B. Payment Modal (POS) -->
+    <div id="modal-payment" class="fixed inset-0 z-[60] bg-black/60 hidden backdrop-blur-sm flex items-center justify-center fade-in">
+        <div class="bg-white w-full max-w-lg rounded-2xl p-0 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-6 border-b border-border flex justify-between items-center bg-gray-50">
+                <h3 class="text-lg font-bold text-gray-800">Pembayaran</h3>
+                <button onclick="closeModal('modal-payment')" class="text-gray-400 hover:text-gray-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-6 overflow-y-auto">
+                <!-- Total Summary -->
+                <div class="text-center bg-primary/5 p-4 rounded-xl border border-primary/10">
+                    <p class="text-gray-500 text-sm">Total Tagihan</p>
+                    <h2 class="text-3xl font-bold text-primary mt-1" id="payment-total-display">Rp 0</h2>
+                </div>
+
+                <!-- Payment Method -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">Metode Pembayaran</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <button onclick="selectPaymentMethod('cash')" class="payment-method-btn active border-2 border-primary bg-primary/5 p-3 rounded-xl flex flex-col items-center gap-2 transition-all">
+                            <i data-lucide="banknote" class="w-6 h-6 text-primary"></i>
+                            <span class="text-xs font-bold text-primary">Tunai</span>
+                        </button>
+                        <button onclick="selectPaymentMethod('qris')" class="payment-method-btn border border-gray-200 hover:bg-gray-50 p-3 rounded-xl flex flex-col items-center gap-2 transition-all">
+                            <i data-lucide="qr-code" class="w-6 h-6 text-gray-400"></i>
+                            <span class="text-xs font-medium text-gray-600">QRIS</span>
+                        </button>
+                        <button onclick="selectPaymentMethod('debit')" class="payment-method-btn border border-gray-200 hover:bg-gray-50 p-3 rounded-xl flex flex-col items-center gap-2 transition-all">
+                            <i data-lucide="credit-card" class="w-6 h-6 text-gray-400"></i>
+                            <span class="text-xs font-medium text-gray-600">Debit</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cash Input (Only visible for Cash) -->
+                <div id="cash-input-section">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Uang Diterima</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-3 text-gray-500 font-semibold">Rp</span>
+                        <input type="number" id="cash-given" oninput="calculateChange()" class="w-full pl-12 pr-4 py-3 bg-gray-50 border border-border rounded-xl font-bold text-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-right" placeholder="0">
+                    </div>
+                    
+                    <div class="grid grid-cols-4 gap-2 mt-3">
+                        <button onclick="setCash(10000)" class="py-2 bg-white border border-border rounded-lg text-xs font-medium hover:bg-gray-50">10.000</button>
+                        <button onclick="setCash(20000)" class="py-2 bg-white border border-border rounded-lg text-xs font-medium hover:bg-gray-50">20.000</button>
+                        <button onclick="setCash(50000)" class="py-2 bg-white border border-border rounded-lg text-xs font-medium hover:bg-gray-50">50.000</button>
+                        <button onclick="setCash(100000)" class="py-2 bg-white border border-border rounded-lg text-xs font-medium hover:bg-gray-50">100.000</button>
+                    </div>
+
+                    <div class="mt-4 flex justify-between items-center bg-green-50 p-3 rounded-xl">
+                        <span class="text-sm text-green-800 font-medium">Kembalian</span>
+                        <span id="change-display" class="text-lg font-bold text-green-700">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 border-t border-border bg-gray-50">
+                <button onclick="processPayment()" class="w-full bg-primary hover:bg-green-800 text-white py-3 rounded-xl font-bold shadow-lg transition-all flex justify-center items-center gap-2">
+                    <i data-lucide="check-circle" class="w-5 h-5"></i>
+                    Proses Pembayaran
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- C. Success / Receipt Modal -->
+    <div id="modal-success" class="fixed inset-0 z-[70] bg-black/60 hidden backdrop-blur-sm flex items-center justify-center fade-in">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-6 text-center shadow-2xl animate-slide-up">
+            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="check" class="w-10 h-10 text-green-600"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-1">Pembayaran Berhasil!</h2>
+            <p class="text-gray-500 text-sm mb-6">Terima kasih telah berbelanja di Ruang Rindu.</p>
+            
+            <div class="border border-dashed border-gray-300 p-4 rounded-xl bg-gray-50 text-left text-sm mb-6">
+                <div class="flex justify-between mb-2">
+                    <span class="text-gray-500">Order ID</span>
+                    <span class="font-mono font-bold">#ORD-8821</span>
+                </div>
+                <div class="flex justify-between mb-2">
+                    <span class="text-gray-500">Metode</span>
+                    <span class="font-medium" id="receipt-method">Cash</span>
+                </div>
+                <div class="flex justify-between border-t border-gray-200 pt-2 mt-2">
+                    <span class="font-bold">Total</span>
+                    <span class="font-bold text-primary" id="receipt-total">Rp 45.000</span>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="printReceipt()" class="flex-1 border border-primary text-primary py-2.5 rounded-xl font-bold hover:bg-green-50">
+                    <i data-lucide="printer" class="w-4 h-4 inline mr-1"></i> Cetak
+                </button>
+                <button onclick="closeModal('modal-success'); resetCart();" class="flex-1 bg-primary text-white py-2.5 rounded-xl font-bold shadow hover:bg-green-800">
+                    Transaksi Baru
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. MOCK DATA ---
+        const PRODUCTS = [
+            { id: 1, name: "Kopi Susu Gula Aren", category: "coffee", price: 22000, img: "https://picsum.photos/seed/coffee1/300/200", desc: "Espresso house blend dengan susu segar dan gula aren asli.", sizes: [{name: 'Regular', price: 0}, {name: 'Large', price: 5000}] },
+            { id: 2, name: "Americano", category: "coffee", price: 18000, img: "https://picsum.photos/seed/coffee2/300/200", desc: "Double shot espresso dengan air panas.", sizes: [{name: 'Hot', price: 0}, {name: 'Ice', price: 2000}] },
+            { id: 3, name: "Caramel Macchiato", category: "coffee", price: 28000, img: "https://picsum.photos/seed/coffee3/300/200", desc: "Vanilla syrup, steamed milk, espresso, dan caramel drizzle.", sizes: [{name: 'Regular', price: 0}, {name: 'Large', price: 5000}] },
+            { id: 4, name: "Matcha Latte", category: "non-coffee", price: 26000, img: "https://picsum.photos/seed/matcha1/300/200", desc: "Premium matcha powder dari Jepang dengan susu creamy.", sizes: [{name: 'Regular', price: 0}, {name: 'Large', price: 5000}] },
+            { id: 5, name: "Chocolate Hazelnut", category: "non-coffee", price: 25000, img: "https://picsum.photos/seed/choco1/300/200", desc: "Coklat Belgia dengan rasa hazelnut yang kaya.", sizes: [{name: 'Regular', price: 0}, {name: 'Large', price: 5000}] },
+            { id: 6, name: "Croissant Butter", category: "food", price: 15000, img: "https://picsum.photos/seed/bread1/300/200", desc: "Pastry renyah dengan aroma butter premium.", sizes: [] },
+            { id: 7, name: "Bagel Cream Cheese", category: "food", price: 20000, img: "https://picsum.photos/seed/bread2/300/200", desc: "Bagel panggang dengan olesan cream cheese original.", sizes: [] },
+            { id: 8, name: "V60 Manual Brew", category: "coffee", price: 25000, img: "https://picsum.photos/seed/v60/300/200", desc: "Biji kopi pilihan yang diseduh manual.", sizes: [{name: 'Beans A', price: 0}, {name: 'Beans B', price: 5000}] },
+        ];
+
+        const ADDONS = [
+            { id: 'sugar', name: 'Extra Gula', price: 2000 },
+            { id: 'shot', name: 'Extra Shot', price: 5000 },
+            { id: 'ice', name: 'Less Ice', price: 0 },
+            { id: 'whip', name: 'Whipped Cream', price: 3000 }
+        ];
+
+        // --- 2. STATE MANAGEMENT ---
+        let appState = {
+            mode: 'customer', // 'customer' or 'kasir'
+            cart: [],
+            selectedProduct: null,
+            tempConfig: { size: null, addons: [] }, // For modal
+            paymentMethod: 'cash',
+            orderHistory: [] // Mock dashboard data
+        };
+
+        // --- 3. UTILITIES ---
+        const formatRupiah = (number) => {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+        };
+
+        const calculateSubtotal = () => {
+            return appState.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+        };
+
+        // --- 4. RENDER FUNCTIONS ---
+        
+        function renderProducts() {
+            const customerContainer = document.getElementById('customer-product-list');
+            const posContainer = document.getElementById('pos-product-list');
+            
+            let htmlCustomer = '';
+            let htmlPos = '';
+
+            PRODUCTS.forEach(product => {
+                // Customer Card
+                htmlCustomer += `
+                    <div class="bg-white rounded-xl shadow-sm border border-border overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow cursor-pointer" onclick="openProductModal(${product.id})">
+                        <div class="h-32 overflow-hidden relative">
+                            <img src="${product.img}" class="w-full h-full object-cover" alt="${product.name}">
+                        </div>
+                        <div class="p-3 flex-1 flex flex-col">
+                            <h4 class="font-bold text-gray-800 text-sm mb-1 line-clamp-1">${product.name}</h4>
+                            <p class="text-xs text-gray-500 line-clamp-2 mb-2 flex-1">${product.desc}</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-primary font-bold text-sm">${formatRupiah(product.price)}</span>
+                                <button class="w-7 h-7 bg-primary text-white rounded-full flex items-center justify-center shadow-md">
+                                    <i data-lucide="plus" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // POS Card
+                htmlPos += `
+                    <div onclick="openProductModal(${product.id})" class="bg-white border border-border rounded-xl p-4 flex gap-4 cursor-pointer hover:border-primary/50 hover:shadow-md transition-all group">
+                        <img src="${product.img}" class="w-20 h-20 rounded-lg object-cover bg-gray-100" alt="${product.name}">
+                        <div class="flex-1 flex flex-col justify-center">
+                            <h4 class="font-bold text-gray-800 group-hover:text-primary transition-colors">${product.name}</h4>
+                            <p class="text-xs text-gray-500 mt-1 line-clamp-1">${product.desc}</p>
+                            <span class="font-bold text-primary mt-2">${formatRupiah(product.price)}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-lucide="plus-circle" class="w-6 h-6 text-gray-300 group-hover:text-primary transition-colors"></i>
+                        </div>
+                    </div>
+                `;
+            });
+
+            customerContainer.innerHTML = htmlCustomer;
+            posContainer.innerHTML = htmlPos;
+            lucide.createIcons();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('pos-cart-container');
+            const subtotalEl = document.getElementById('pos-subtotal');
+            const taxEl = document.getElementById('pos-tax');
+            const totalEl = document.getElementById('pos-total');
+            const checkoutBtn = document.getElementById('btn-checkout');
+            const mobileCount = document.getElementById('mobile-cart-count');
+
+            mobileCount.innerText = appState.cart.reduce((acc, item) => acc + item.qty, 0);
+
+            if (appState.cart.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-gray-400 gap-2">
+                        <i data-lucide="shopping-cart" class="w-12 h-12 opacity-20"></i>
+                        <p class="text-sm">Belum ada item dipilih</p>
+                    </div>`;
+                checkoutBtn.disabled = true;
+                subtotalEl.innerText = formatRupiah(0);
+                taxEl.innerText = formatRupiah(0);
+                totalEl.innerText = formatRupiah(0);
+                lucide.createIcons();
+                return;
+            }
+
+            checkoutBtn.disabled = false;
+            let html = '';
+            
+            appState.cart.forEach((item, index) => {
+                // Format detail string (e.g. "Large, Extra Shot")
+                let details = [];
+                if(item.config.size) details.push(item.config.size);
+                if(item.config.addons.length > 0) {
+                    item.config.addons.forEach(addon => details.push(addon.name));
+                }
+                const detailStr = details.join(', ');
+
+                html += `
+                    <div class="flex items-start gap-3 bg-white p-3 rounded-xl border border-gray-100 shadow-sm group">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-gray-800 text-sm">${item.name}</h4>
+                            <p class="text-xs text-gray-500 mt-0.5">${detailStr}</p>
+                            <div class="mt-2 text-primary font-bold text-sm">${formatRupiah(item.price)}</div>
+                        </div>
+                        <div class="flex flex-col items-end gap-2">
+                            <button onclick="removeFromCart(${index})" class="text-gray-300 hover:text-red-500">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                            <div class="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+                                <button onclick="updateQty(${index}, -1)" class="w-6 h-6 flex items-center justify-center bg-white rounded shadow text-xs hover:text-red-500">-</button>
+                                <span class="text-sm font-semibold w-4 text-center">${item.qty}</span>
+                                <button onclick="updateQty(${index}, 1)" class="w-6 h-6 flex items-center justify-center bg-white rounded shadow text-xs hover:text-primary">+</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            
+            const subtotal = calculateSubtotal();
+            const tax = subtotal * 0.1;
+            const total = subtotal + tax;
+
+            subtotalEl.innerText = formatRupiah(subtotal);
+            taxEl.innerText = formatRupiah(tax);
+            totalEl.innerText = formatRupiah(total);
+            
+            lucide.createIcons();
+        }
+
+        // --- 5. LOGIC & INTERACTION ---
+
+        function switchMode(mode) {
+            appState.mode = mode;
+            const btnCustomer = document.getElementById('btn-mode-customer');
+            const btnKasir = document.getElementById('btn-mode-kasir');
+            const viewCustomer = document.getElementById('app-customer');
+            const viewKasir = document.getElementById('app-kasir');
+
+            if (mode === 'customer') {
+                btnCustomer.classList.replace('text-gray-500', 'text-primary');
+                btnCustomer.classList.replace('bg-transparent', 'bg-white');
+                btnCustomer.classList.add('shadow-sm');
+                
+                btnKasir.classList.replace('text-primary', 'text-gray-500');
+                btnKasir.classList.remove('bg-white', 'shadow-sm');
+
+                viewCustomer.classList.remove('hidden');
+                viewKasir.classList.add('hidden');
+            } else {
+                btnKasir.classList.replace('text-gray-500', 'text-primary');
+                btnKasir.classList.add('bg-white', 'shadow-sm');
+
+                btnCustomer.classList.replace('text-primary', 'text-gray-500');
+                btnCustomer.classList.remove('bg-white', 'shadow-sm');
+
+                viewCustomer.classList.add('hidden');
+                viewKasir.classList.remove('hidden');
+            }
+        }
+
+        function openProductModal(productId) {
+            const product = PRODUCTS.find(p => p.id === productId);
+            appState.selectedProduct = product;
+            
+            // Reset Temp Config
+            appState.tempConfig = {
+                size: product.sizes.length > 0 ? product.sizes[0].name : null,
+                addons: []
+            };
+
+            // Populate UI
+            document.getElementById('modal-img').src = product.img;
+            document.getElementById('modal-title').innerText = product.name;
+            document.getElementById('modal-price').innerText = formatRupiah(product.price);
+            document.getElementById('modal-desc').innerText = product.desc;
+            
+            // Render Sizes
+            const sizeContainer = document.getElementById('modal-sizes');
+            let sizeHtml = '';
+            product.sizes.forEach((s, idx) => {
+                const isActive = idx === 0 ? 'border-primary bg-primary/5 text-primary' : 'border-gray-200 hover:bg-gray-50';
+                sizeHtml += `<button onclick="selectSize('${s.name}', this)" class="size-btn px-4 py-2 rounded-lg border text-sm font-medium transition-all ${isActive}">${s.name}</button>`;
+            });
+            sizeContainer.innerHTML = sizeHtml;
+
+            // Render Addons
+            const addonContainer = document.getElementById('modal-addons');
+            let addonHtml = '';
+            ADDONS.forEach(a => {
+                addonHtml += `
+                    <button onclick="toggleAddon('${a.id}', ${a.price}, '${a.name}', this)" class="addon-btn px-3 py-1.5 rounded-full border border-gray-200 text-xs font-medium hover:bg-gray-50 transition-all">
+                        ${a.name} (+${formatRupiah(a.price)})
+                    </button>
+                `;
+            });
+            addonContainer.innerHTML = addonHtml;
+
+            updateModalPrice();
+            document.getElementById('modal-product').classList.remove('hidden');
+        }
+
+        function selectSize(sizeName, btn) {
+            appState.tempConfig.size = sizeName;
+            // UI Update
+            document.querySelectorAll('.size-btn').forEach(b => {
+                b.classList.remove('border-primary', 'bg-primary/5', 'text-primary');
+                b.classList.add('border-gray-200');
+            });
+            btn.classList.remove('border-gray-200');
+            btn.classList.add('border-primary', 'bg-primary/5', 'text-primary');
+            updateModalPrice();
+        }
+
+        function toggleAddon(id, price, name, btn) {
+            const existing = appState.tempConfig.addons.find(a => a.id === id);
+            if (existing) {
+                appState.tempConfig.addons = appState.tempConfig.addons.filter(a => a.id !== id);
+                btn.classList.remove('border-primary', 'bg-primary', 'text-white');
+                btn.classList.add('border-gray-200');
+            } else {
+                appState.tempConfig.addons.push({ id, price, name });
+                btn.classList.remove('border-gray-200');
+                btn.classList.add('border-primary', 'bg-primary', 'text-white');
+            }
+            updateModalPrice();
+        }
+
+        function updateModalPrice() {
+            const base = appState.selectedProduct.price;
+            const sizeObj = appState.selectedProduct.sizes.find(s => s.name === appState.tempConfig.size);
+            const sizePrice = sizeObj ? sizeObj.price : 0;
+            const addonsPrice = appState.tempConfig.addons.reduce((sum, a) => sum + a.price, 0);
+            
+            const final = base + sizePrice + addonsPrice;
+            document.getElementById('modal-btn-price').innerText = formatRupiah(final);
+            return final;
+        }
+
+        function addToCartFromModal() {
+            const finalPrice = updateModalPrice();
+            const newItem = {
+                id: Date.now(),
+                name: appState.selectedProduct.name,
+                price: finalPrice,
+                qty: 1,
+                config: { ...appState.tempConfig }
+            };
+
+            // Check if identical item exists
+            const existing = appState.cart.find(item => 
+                item.name === newItem.name && 
+                JSON.stringify(item.config) === JSON.stringify(newItem.config)
+            );
+
+            if (existing) {
+                existing.qty++;
+            } else {
+                appState.cart.push(newItem);
+            }
+
+            closeModal('modal-product');
+            renderCart();
+            
+            // Show toast (Simulated)
+            showToast("Item ditambahkan ke pesanan");
+        }
+
+        function removeFromCart(index) {
+            appState.cart.splice(index, 1);
+            renderCart();
+        }
+
+        function updateQty(index, change) {
+            appState.cart[index].qty += change;
+            if (appState.cart[index].qty <= 0) {
+                appState.cart.splice(index, 1);
+            }
+            renderCart();
+        }
+
+        // --- PAYMENT LOGIC ---
+
+        function openPaymentModal() {
+            const subtotal = calculateSubtotal();
+            const total = subtotal + (subtotal * 0.1);
+            document.getElementById('payment-total-display').innerText = formatRupiah(total);
+            document.getElementById('modal-payment').classList.remove('hidden');
+            
+            // Reset Payment State
+            document.getElementById('cash-given').value = '';
+            document.getElementById('change-display').innerText = formatRupiah(0);
+            selectPaymentMethod('cash');
+        }
+
+        function selectPaymentMethod(method) {
+            appState.paymentMethod = method;
+            const btns = document.querySelectorAll('.payment-method-btn');
+            btns.forEach(b => {
+                b.classList.remove('border-2', 'border-primary', 'bg-primary/5');
+                b.classList.add('border-gray-200');
+                b.querySelector('i').classList.remove('text-primary');
+                b.querySelector('i').classList.add('text-gray-400');
+                b.querySelector('span').classList.remove('text-primary', 'font-bold');
+                b.querySelector('span').classList.add('text-gray-600', 'font-medium');
+            });
+
+            // Highlight active (simple logic for demo, usually pass 'this' or ID)
+            const activeBtn = Array.from(btns).find(b => b.getAttribute('onclick').includes(method));
+            if (activeBtn) {
+                activeBtn.classList.remove('border-gray-200');
+                activeBtn.classList.add('border-2', 'border-primary', 'bg-primary/5');
+                activeBtn.querySelector('i').classList.remove('text-gray-400');
+                activeBtn.querySelector('i').classList.add('text-primary');
+                activeBtn.querySelector('span').classList.remove('text-gray-600', 'font-medium');
+                activeBtn.querySelector('span').classList.add('text-primary', 'font-bold');
+            }
+
+            const cashSection = document.getElementById('cash-input-section');
+            if (method === 'cash') {
+                cashSection.classList.remove('hidden');
+            } else {
+                cashSection.classList.add('hidden');
+            }
+        }
+
+        function setCash(amount) {
+            document.getElementById('cash-given').value = amount;
+            calculateChange();
+        }
+
+        function calculateChange() {
+            const subtotal = calculateSubtotal();
+            const total = subtotal + (subtotal * 0.1);
+            const given = parseFloat(document.getElementById('cash-given').value) || 0;
+            const change = given - total;
+
+            const display = document.getElementById('change-display');
+            if (change >= 0) {
+                display.innerText = formatRupiah(change);
+                display.classList.remove('text-red-500');
+                display.classList.add('text-green-700');
+            } else {
+                display.innerText = "Kurang " + formatRupiah(Math.abs(change));
+                display.classList.add('text-red-500');
+                display.classList.remove('text-green-700');
+            }
+        }
+
+        function processPayment() {
+            const subtotal = calculateSubtotal();
+            const total = subtotal + (subtotal * 0.1);
+            
+            // Validation for cash
+            if (appState.paymentMethod === 'cash') {
+                const given = parseFloat(document.getElementById('cash-given').value) || 0;
+                if (given < total) {
+                    alert("Uang tunai kurang!");
+                    return;
+                }
+            }
+
+            // Update Receipt UI
+            document.getElementById('receipt-method').innerText = appState.paymentMethod === 'cash' ? 'Tunai' : (appState.paymentMethod === 'qris' ? 'QRIS' : 'Debit');
+            document.getElementById('receipt-total').innerText = formatRupiah(total);
+
+            closeModal('modal-payment');
+            document.getElementById('modal-success').classList.remove('hidden');
+        }
+
+        function resetCart() {
+            appState.cart = [];
+            renderCart();
+        }
+
+        function printReceipt() {
+            showToast("Mencetak struk...");
+            setTimeout(() => {
+                closeModal('modal-success');
+            }, 1000);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            // Simple toast implementation
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-lg text-sm z-[80] shadow-lg fade-in';
+            toast.innerText = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        function openCustomerCart() {
+            showToast("Fitur Cart Customer: Tampilkan daftar pesanan (Mockup)");
+            // In a real app, this would open a page similar to the POS cart but read-only
+        }
+
+        // --- INIT ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderProducts();
+            renderCart();
+            
+            // Add click listener to close modals on outside click
+            document.getElementById('modal-product').addEventListener('click', (e) => {
+                if (e.target.id === 'modal-product') closeModal('modal-product');
+            });
+            document.getElementById('modal-payment').addEventListener('click', (e) => {
+                if (e.target.id === 'modal-payment') closeModal('modal-payment');
+            });
+        });
+
+    </script>
+</body>
+</html>
